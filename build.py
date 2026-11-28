@@ -635,6 +635,18 @@ def main():
     if getattr(config, "HIDE_UNTRANSLATED", True):
         # מציגים רק כותרות שתורגמו לעברית, כדי שהאתר יישאר כולו בעברית
         shown = [a for a in items if a.get("he")]
+        # מצב חירום: אם התרגום נעצר (למשל נגמרה המכסה החודשית החינמית),
+        # מציגים גם כותרות חדשות באנגלית שעוד לא תורגמו, כדי שהאתר לא ייראה תקוע.
+        if shown and items:
+            last_tr = shown[0]["seen"]
+            try:
+                gap_h = (datetime.fromisoformat(items[0]["seen"]) - datetime.fromisoformat(last_tr)).total_seconds() / 3600
+            except Exception:
+                gap_h = 0
+            if gap_h > 3:
+                newer_en = [a for a in items if not a.get("he") and a["seen"] > last_tr
+                            and lang_info(a.get("lang"))[0] == "en"]
+                shown = sorted(shown + newer_en, key=lambda x: x["seen"], reverse=True)
         items = shown or items
 
     if os.path.isdir(SITE):
