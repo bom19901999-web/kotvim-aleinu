@@ -223,6 +223,8 @@ def char_budget_today(store):
     nxt = (now.replace(day=28) + timedelta(days=4)).replace(day=1)
     days_left = (nxt.date() - now.date()).days  # כולל היום
     budget = getattr(config, "MONTHLY_CHAR_BUDGET", 1_900_000)
+    # חודש עם תוספת בתשלום (למשל כשעברנו זמנית למסלול S1 ב-Azure)
+    budget = getattr(config, "MONTHLY_BUDGET_OVERRIDE", {}).get(month, budget)
     per_day = max(0, budget - (month_chars - day_chars - video_day)) / max(1, days_left)
     # פריסה לאורך היום: עד עכשיו מותר רק החלק היחסי של היום, כדי שיהיו תרגומים גם בערב
     frac = min(1.0, (now.hour * 60 + now.minute + 30) / 1440)
