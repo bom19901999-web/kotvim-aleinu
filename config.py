@@ -183,3 +183,7 @@ VIDEO_MAX = 80
 # כתובת הפרויקט ומפתח ה-anon (ציבורי, מותר שיופיע באתר). ריק = אין כפתור תגובות.
 SUPABASE_URL = "https://gouvatqjkigjnylxqxfr.supabase.co"
 SUPABASE_KEY = "sb_publishable_dv1sqE4AcSsbVHsjUWo5Ug_6oSKOD6w"
+
+# גיבוי תרגום חינמי (MyMemory) - נכנס לפעולה אוטומטית רק אם Azure מפסיק לעבוד
+MYMEMORY_EMAIL = "kotvimaleinu@gmail.com"
+MYMEMORY_PER_RUN = 60

@@ -259,7 +259,11 @@ def translate(titles, src_codes):
         log("  אין מפתח תרגום: הכותרות יישמרו בשפת המקור")
         return [None] * len(titles)
     if not key.startswith("AIza"):
-        return translate_microsoft(titles, key)
+        res = translate_microsoft(titles, key)
+        if any(res):
+            return res
+        # Azure לא עונה (מכסה נגמרה / חשבון מושהה): גיבוי חינמי בלי כרטיס אשראי
+        return translate_mymemory(titles, src_codes)
     url ="https://translation.googleapis.com/language/translate/v2?key=" + urllib.parse.quote(key)
     result = [None] * len(titles)
     # מקבצים לפי שפת מקור כדי לעזור לתרגום, עד 100 כותרות בבקשה
@@ -304,6 +308,38 @@ def translate_microsoft(titles, key):
             break
         except Exception as e:
             log(f"  שגיאת תרגום (Microsoft): {e}")
+    return result
+
+
+def translate_mymemory(titles, src_codes):
+    """גיבוי: MyMemory - חינמי, בלי מפתח ובלי כרטיס (עד ~50 אלף תווים ביום עם מייל)."""
+    email = getattr(config, "MYMEMORY_EMAIL", "")
+    limit = getattr(config, "MYMEMORY_PER_RUN", 60)
+    result = [None] * len(titles)
+    done = 0
+    for i, (t, code) in enumerate(zip(titles, src_codes)):
+        if done >= limit:
+            break
+        src = (code or "en").split("-")[0]
+        if src == "he":
+            continue
+        q = urllib.parse.urlencode({"q": t[:480], "langpair": f"{src}|he", "de": email})
+        try:
+            with urllib.request.urlopen("https://api.mymemory.translated.net/get?" + q, timeout=15) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            log(f"  שגיאת תרגום (MyMemory): {e}")
+            break
+        txt = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+        status = str(data.get("responseStatus"))
+        if status != "200" or "MYMEMORY WARNING" in txt.upper() or not txt:
+            log(f"  MyMemory עצר: {status} {txt[:120]}")
+            break
+        if txt != t:
+            result[i] = txt
+        done += 1
+    if done:
+        log(f"  תורגמו {sum(1 for x in result if x)} כותרות דרך הגיבוי (MyMemory)")
     return result
 
 
